@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prime Number Generator</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="heading">Prime Number Generator</h1>
+            <p class="subheading">Find prime numbers in a given range and select one randomly!</p>
+        </header>
+        
+        <section class="form-section">
+            <form id="primeForm">
+                <label for="startRange" class="input-label">Enter Range Start:</label>
+                <input type="number" id="startRange" name="startRange" class="input-field" required>
+
+                <label for="endRange" class="input-label">Enter Range End:</label>
+                <input type="number" id="endRange" name="endRange" class="input-field" required>
+
+                <button type="submit" class="submit-btn">Generate Prime Numbers</button>
+            </form>
+        </section>
+
+        <section id="resultSection" class="result-section">
+            <h2 class="result-heading">Prime Numbers</h2>
+            <p id="primeList" class="result-text">List of Prime Numbers: </p>
+            <p id="randomPrime" class="result-text">Random Prime: </p>
+        </section>
+        <section class="links-section">
+            <h2 class="links-heading">Explore the Tools:</h2>
+            <ul class="links-list">
+                <li><a href="C:/Users/ShadyZ/Documents/personal-projects/WEB-SFT/page-1.html" class="link-btn">RSA Key Generator</a></li>
+                <li><a href="page-2.html" class="link-btn">RSA Encrypt/Decrypt</a></li>
+                <li><a href="http://127.0.0.1:5000/" class="link-btn">Private Key Calculator</a></li>
+                <li><a href="page-4.html" class="link-btn">Prime Number Generator</a></li>
+            </ul>
+        </section>
+        <footer class="footer">
+            <p>&copy; 2024 Secure Key Generation</p>
+        </footer>
+    </div>
+
+    <script >
+        // Function to check if a number is prime
+function checkIfPrime(a) {
+    let n = 0;
+    for (let i = 2; i <= Math.sqrt(a); i++) {
+        if (a % i === 0) {
+            n++;
+            break;
+        }
+    }
+    return n === 0 && a > 1;
+}
+
+// Event listener for the form submission
+document.getElementById("primeForm").addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    // Get the input values
+    const startRange = parseInt(document.getElementById("startRange").value);
+    const endRange = parseInt(document.getElementById("endRange").value);
+
+    // Validate input
+    if (startRange <= 0 || endRange <= 0 || startRange >= endRange) {
+        alert("Please enter a valid range.");
+        return;
+    }
+
+    // Find prime numbers in the range
+    let primeNumbers = [];
+    for (let i = startRange; i <= endRange; i++) {
+        if (checkIfPrime(i)) {
+            primeNumbers.push(i);
+        }
+    }
+
+    // Display the prime numbers and a random prime
+    if (primeNumbers.length > 0) {
+        const randomPrime = primeNumbers[Math.floor(Math.random() * primeNumbers.length)];
+        document.getElementById("primeList").textContent = "List of Prime Numbers: " + primeNumbers.join(", ");
+        document.getElementById("randomPrime").textContent = "Random Prime: " + randomPrime;
+        document.getElementById("resultSection").style.display = "block";
+    } else {
+        document.getElementById("primeList").textContent = "No prime numbers found in the given range.";
+        document.getElementById("randomPrime").textContent = "";
+        document.getElementById("resultSection").style.display = "block";
+    }
+});
+
+    </script>
+</body>
+</html>

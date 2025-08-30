@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Abacus Question Generator (Skip 5)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  body { font-family: Arial, sans-serif; padding: 20px; }
+  button { margin: 10px 5px; padding: 10px; }
+  #questions p { margin: 5px 0; user-select: none; }
+</style>
+</head>
+<body>
+
+<h1>Abacus Question Generator (Skip 5)</h1>
+<label>Digits (d): <input type="number" id="digits" value="3" min="1"></label><br>
+<label>Numbers per Question (n): <input type="number" id="subOps" value="3" min="1"></label><br>
+<label>Number of Questions (q): <input type="number" id="numQuestions" value="10" min="1"></label><br>
+
+<button onclick="generateAndDisplay()">Generate Questions</button>
+<button onclick="downloadPDF()">Download Questions PDF</button>
+<button onclick="downloadAnswersPDF()">Download Answers PDF</button>
+
+<div id="questions"></div>
+
+<script>
+const { jsPDF } = window.jspdf;
+
+// ---------------- Helper Functions ----------------
+function rangeWithout5(start, end) {
+    let arr = [];
+    for (let i = start; i <= end; i++) if (i !== 5) arr.push(i);
+    return arr;
+}
+
+function randomFromArray(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function generateFirstDigit(d) {
+    let digits = rangeWithout5(1, 9);
+    return randomFromArray(digits);
+}
+
+function chooseSymbol(digit) {
+    if (digit === 0) return '+';
+    if (digit === 9) return '-';
+    return Math.random() < 0.5 ? '+' : '-';
+}
+
+function generateDigit(prevDigit, symbol) {
+    let candidates = [];
+    if (symbol === '+') {
+        if (prevDigit === 0) candidates = rangeWithout5(1, 9);
+        else if (prevDigit < 5) candidates = rangeWithout5(1, 4);
+        else if (prevDigit > 5) candidates = rangeWithout5(1, 9 - prevDigit);
+        else if (prevDigit === 5) candidates = rangeWithout5(0, 4).concat(rangeWithout5(6, 9));
+        else if (prevDigit === 9) candidates = [0];
+    } else { // '-'
+        if (prevDigit === 9) candidates = rangeWithout5(1, 9);
+        else if (prevDigit > 5) candidates = rangeWithout5(6, prevDigit);
+        else if (prevDigit === 5) candidates = rangeWithout5(0, 4).concat(rangeWithout5(6, 9));
+        else if (prevDigit < 5) candidates = rangeWithout5(0, prevDigit);
+    }
+    if (candidates.length === 0) candidates = [1]; // fallback
+    return randomFromArray(candidates);
+}
+
+// ---------------- Question Generator ----------------
+function generateQuestion(d, n) {
+    let numbers = [];
+    let symbols = [];
+    let first = generateFirstDigit(d);
+    numbers.push(first);
+    let current = first;
+
+    for (let i = 1; i < n; i++) {
+        let symbol = chooseSymbol(current);
+        let nextDigit = generateDigit(current % 10, symbol);
+        symbols.push(symbol);
+        let nextNumber = parseInt('' + nextDigit, 10);
+        if (symbol === '+') current += nextNumber;
+        else current -= nextNumber;
+        numbers.push(nextNumber);
+    }
+    if (current <= 0) numbers[numbers.length - 1] += Math.abs(current) + 1; // ensure > 0
+    return { numbers, symbols, result: current };
+}
+
+function generateQuestions(d, n, q) {
+    let qs = [];
+    for (let i = 0; i < q; i++) qs.push(generateQuestion(d, n));
+    return qs;
+}
+
+let lastGenerated = [];
+
+// ---------------- Display ----------------
+function generateAndDisplay() {
+    const d = parseInt(document.getElementById('digits').value);
+    const n = parseInt(document.getElementById('subOps').value);
+    const q = parseInt(document.getElementById('numQuestions').value);
+    lastGenerated = generateQuestions(d, n, q);
+
+    const container = document.getElementById('questions');
+    container.innerHTML = '';
+    lastGenerated.forEach((qObj, idx) => {
+        const p = document.createElement('p');
+        p.textContent = `Q${idx+1}: ${qObj.numbers[0]} ${qObj.symbols.map((s,i)=>s+qObj.numbers[i+1]).join(' ')}`;
+        container.appendChild(p);
+    });
+}
+
+// ---------------- PDF Download ----------------
+function savePDF(doc, filename) {
+    const pdfBlob = doc.output("blob");
+    const url = URL.createObjectURL(pdfBlob);
+    window.open(url, "_blank"); // preview
+    doc.save(filename); // download
+}
+
+function downloadPDF() {
+    if (!lastGenerated.length) { alert("Generate first!"); return; }
+    const d = parseInt(document.getElementById('digits').value);
+    const n = parseInt(document.getElementById('subOps').value);
+    const q = parseInt(document.getElementById('numQuestions').value);
+
+    const doc = new jsPDF();
+    doc.setFontSize(12);
+    doc.text("Website developed by HEMEN TEWODROS", 10, 10);
+    doc.text(`Digits = ${d}, Numbers per question = ${n}, No. of questions = ${q}`, 10, 18);
+    doc.text("Abacus Questions (Skip 5)", 10, 26);
+
+    let y = 36;
+    lastGenerated.forEach((qObj, i) => {
+        doc.text(`${i+1}. ${qObj.numbers[0]} ${qObj.symbols.map((s,j)=>s+qObj.numbers[j+1]).join(' ')}`, 10, y);
+        y += 10;
+        if (y > 280) { doc.addPage(); y = 20; }
+    });
+    savePDF(doc, "abacus_questions.pdf");
+}
+
+function downloadAnswersPDF() {
+    if (!lastGenerated.length) { alert("Generate first!"); return; }
+    const d = parseInt(document.getElementById('digits').value);
+    const n = parseInt(document.getElementById('subOps').value);
+    const q = parseInt(document.getElementById('numQuestions').value);
+
+    const doc = new jsPDF();
+    doc.setFontSize(12);
+    doc.text("Website developed by HEMEN TEWODROS", 10, 10);
+    doc.text(`Digits = ${d}, Numbers per question = ${n}, No. of questions = ${q}`, 10, 18);
+    doc.text("Abacus Answers (Skip 5)", 10, 26);
+
+    let y = 36;
+    lastGenerated.forEach((qObj, i) => {
+        doc.text(`${i+1}. ${qObj.result}`, 10, y);
+        y += 10;
+        if (y > 280) { doc.addPage(); y = 20; }
+    });
+    savePDF(doc, "abacus_answers.pdf");
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encrypt/Decrypt</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="heading">RSA Encryption/Decryption</h1>
+            <p class="subheading">Encrypt or decrypt a number using your RSA key!</p>
+        </header>
+        
+        <section class="form-section">
+            <form id="encryptionForm">
+                <label for="encKey" class="input-label">Enter Encryption Key (e, En):</label>
+                <input type="text" id="encKey" name="encKey" class="input-field" placeholder="e, En" required>
+
+                <label for="encNo" class="input-label">Enter Number to Encrypt/Decrypt:</label>
+                <input type="number" id="encNo" name="encNo" class="input-field" required>
+
+                <button type="submit" class="submit-btn">Encrypt/Decrypt</button>
+            </form>
+        </section>
+
+        <section id="resultSection" class="result-section">
+            <h2 class="result-heading">Result</h2>
+            <p id="resultText" class="result-text">Encrypted/Decrypted Number: </p>
+        </section>
+        <section class="links-section">
+            <h2 class="links-heading">Explore the Tools:</h2>
+            <ul class="links-list">
+                <li><a href="page-1.html" class="link-btn">RSA Key Generator</a></li>
+                <li><a href="page-2.html" class="link-btn">RSA Encrypt/Decrypt</a></li>
+                <li><a href="http://127.0.0.1:5000/" class="link-btn">Private Key Calculator</a></li>
+                <li><a href="page-4.html" class="link-btn">Prime Number Generator</a></li>
+            </ul>
+        </section>
+        <footer class="footer">
+            <p>&copy; 2024 Secure Key Generation</p>
+        </footer>
+    </div>
+
+    <script>
+    document.getElementById("encryptionForm").addEventListener("submit", function(event) {
+    event.preventDefault();
+    
+    const encKeyStr = document.getElementById("encKey").value;
+    const encNo = parseInt(document.getElementById("encNo").value);
+    
+    // Extracting encryption key (e, En)
+    const encKey = encKeyStr.trim().replace(/[()]/g, '').split(',').map(num => parseInt(num.trim()));
+    const e = encKey[0];
+    const En = encKey[1];
+
+    // Encrypt or Decrypt the number using modular exponentiation
+    const result = modExponentiation(encNo, e, En);
+    
+    // Display the result
+    document.getElementById("resultText").textContent = "Encrypted/Decrypted Number: " + result;
+    
+    // Show the result section
+    document.getElementById("resultSection").style.display = "block";
+});
+
+// Helper function to perform modular exponentiation (efficiently using Exponentiation by Squaring)
+function modExponentiation(base, exponent, modulus) {
+    let result = 1;
+    base = base % modulus; // Handle the case where base is larger than modulus
+
+    while (exponent > 0) {
+        // If exponent is odd, multiply the base with result
+        if (exponent % 2 === 1) {
+            result = (result * base) % modulus;
+        }
+        // Exponent must be even now
+        exponent = Math.floor(exponent / 2);
+        base = (base * base) % modulus; // Square the base
+    }
+    return result;
+}
+
+    </script>
+</body>
+</html>

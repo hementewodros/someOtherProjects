@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Abacus Question Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  body { font-family: Arial, sans-serif; padding: 20px; }
+  button { margin: 10px 5px; padding: 10px; }
+  #questions p { margin: 5px 0; user-select: none; }
+</style>
+</head>
+<body>
+<h1>Abacus Question Generator</h1>
+
+<label>Digits (d): <input type="number" id="digits" value="3" min="1"></label><br>
+<label>Sub-operations per question (n): <input type="number" id="subOps" value="3" min="1"></label><br>
+<label>Number of questions (q): <input type="number" id="numQuestions" value="10" min="1"></label><br>
+<button onclick="generateAndDisplay()">Generate Questions</button>
+<button onclick="downloadPDF()">Download Questions PDF</button>
+<button onclick="downloadAnswersPDF()">Download Answers PDF</button>
+
+<div id="questions"></div>
+
+<script>
+const { jsPDF } = window.jspdf;
+
+// Utility: pick random element
+function pickRandom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+// Generate initial number
+function generateInitialNumber(d){
+  let digits = [];
+  for(let i=0;i<d;i++){
+    if(i==0){ digits.push(pickRandom([1,2,3,4,6,7,8,9])); }
+    else { digits.push(pickRandom([0,1,2,3,4,6,7,8,9])); }
+  }
+  return digits;
+}
+
+// Determine symbol
+function chooseSymbol(firstDigit){
+  if(firstDigit==9) return '-';
+  if(firstDigit==0) return '+';
+  return Math.random()<0.5 ? '+' : '-';
+}
+
+// Generate sub-number
+function generateSubNumber(currentArray, symbol){
+  let newDigits=[];
+  let d = currentArray.length;
+  for(let i=0;i<d;i++){
+    let digit = currentArray[i];
+    let possible=[];
+    if(symbol=='+'){
+      if(digit<5) possible = [...Array(4).keys()].map(x=>x+1).concat([...Array(5-digit).keys()].map(x=>x+5));
+      else if(digit==0) possible=[1,2,3,4,5,6,7,8,9];
+      else if(digit==5) possible=[1,2,3,4];
+      else if(digit>5 && digit!=9) possible=[...Array(9-digit).keys()].map(x=>x+1);
+      else if(digit==9) possible=[0];
+      if(digit!=9) possible = possible.filter(x=>x!=0);
+    } else {
+      if(digit<5) possible = [...Array(digit+1).keys()];
+      else if(digit==5) possible=[1,2,3,4,5];
+      else if(digit>5) possible = [...Array(digit-5+1).keys()].map(x=>x+5); // simple safe range
+      else if(digit==9) possible=[1,2,3,4,6,7,8,9];
+    }
+    if(i==0 && possible.includes(0)) possible = possible.filter(x=>x!=0);
+    newDigits.push(pickRandom(possible));
+  }
+  return newDigits;
+}
+
+// Apply operation
+function applySymbol(prev, symbol, sub){
+  return symbol=='+'?prev+sub:prev-sub;
+}
+
+// Generate single question
+function generateQuestion(d,n){
+  let numberArray = generateInitialNumber(d);
+  let questionNumbers = [parseInt(numberArray.join(''),10)];
+  let symbols = [];
+  let currentValue = questionNumbers[0];
+  for(let i=1;i<n;i++){
+    let baseArray = String(currentValue).padStart(d,'0').split('').map(Number);
+    let symbol = chooseSymbol(baseArray[0]);
+    let newDigits = generateSubNumber(baseArray,symbol);
+    let subNumber = parseInt(newDigits.join(''),10);
+    if(String(subNumber)[0]=='0') subNumber=1;
+    symbols.push(symbol);
+    questionNumbers.push(subNumber);
+    currentValue = applySymbol(currentValue,symbol,subNumber);
+  }
+  return {numbers:questionNumbers,symbols:symbols,result:currentValue};
+}
+
+// Generate multiple questions
+function generateQuestions(d,n,q){
+  let questions=[];
+  for(let i=0;i<q;i++) questions.push(generateQuestion(d,n));
+  return questions;
+}
+
+let lastGenerated=[];
+
+// Display questions
+function generateAndDisplay(){
+  const d=parseInt(document.getElementById('digits').value);
+  const n=parseInt(document.getElementById('subOps').value);
+  const q=parseInt(document.getElementById('numQuestions').value);
+  lastGenerated=generateQuestions(d,n,q);
+  const container=document.getElementById('questions');
+  container.innerHTML='';
+  lastGenerated.forEach((qObj,idx)=>{
+    const p=document.createElement('p');
+    p.textContent=`Q${idx+1}: ${qObj.numbers[0]} ${qObj.symbols.map((s,i)=>s+qObj.numbers[i+1]).join(' ')}`;
+    container.appendChild(p);
+  });
+}
+
+// Save helper
+function savePDF(doc,filename){
+  const pdfBlob=doc.output("blob");
+  const url=URL.createObjectURL(pdfBlob);
+  const isMobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  if(isMobile) window.open(url,'_blank');
+  else { const a=document.createElement("a"); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
+  URL.revokeObjectURL(url);
+}
+
+// Download Questions PDF
+function downloadPDF(){
+  if(lastGenerated.length==0){ alert("Generate first!"); return; }
+  const doc=new jsPDF();
+  doc.setFontSize(12);
+  doc.text("Abacus Questions Generator",10,10);
+  let y=30;
+  lastGenerated.forEach((qObj,idx)=>{
+    doc.text(`${idx+1}. ${qObj.numbers[0]} ${qObj.symbols.map((s,i)=>s+qObj.numbers[i+1]).join(' ')}`,10,y);
+    y+=10;
+    if(y>280){doc.addPage();y=30;}
+  });
+  savePDF(doc,"abacus_questions.pdf");
+}
+
+// Download Answers PDF
+function downloadAnswersPDF(){
+  if(lastGenerated.length==0){ alert("Generate first!"); return; }
+  const doc=new jsPDF();
+  doc.setFontSize(12);
+  doc.text("Abacus Answers",10,10);
+  let y=30;
+  lastGenerated.forEach((qObj,idx)=>{
+    doc.text(`${idx+1}. ${qObj.result}`,10,y);
+    y+=10;
+    if(y>280){doc.addPage();y=30;}
+  });
+  savePDF(doc,"abacus_answers.pdf");
+}
+
+</script>
+</body>
+</html>

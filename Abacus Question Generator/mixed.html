@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Simplified Abacus Question Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        button { margin: 10px 5px; padding: 10px; }
+        #questions p { margin: 5px 0; user-select: none; }
+    </style>
+</head>
+<body>
+    <h1>Simplified Abacus Question Generator</h1>
+    <label>Digits (d): <input type="number" id="digits" value="3" min="1"></label><br>
+    <label>Sub-operations per question (n): <input type="number" id="subOps" value="3" min="1"></label><br>
+    <label>Number of questions (q): <input type="number" id="numQuestions" value="10" min="1"></label><br>
+    <button onclick="generateAndDisplay()">Generate Questions</button>
+    <button onclick="downloadPDF()">Download Questions PDF</button>
+    <button onclick="downloadAnswersPDF()">Download Answers PDF</button>
+
+    <div id="questions"></div>
+
+    <script>
+        const { jsPDF } = window.jspdf;
+        let lastGenerated = [];
+
+        // --- Utility: Get random n-digit number ---
+        function getRandomNDigit(d) {
+            const min = Math.pow(10, d - 1);
+            const max = Math.pow(10, d) - 1;
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // --- Simplified Question Generator ---
+        function generateSimpleQuestion(d, n) {
+            let questionNumbers = [];
+            let symbols = [];
+            let currentValue;
+
+            // First number
+            let first = getRandomNDigit(d);
+            questionNumbers.push(first);
+            currentValue = first;
+
+            // Next numbers
+            for (let i = 1; i < n; i++) {
+                let num = getRandomNDigit(d);
+                let symbol;
+
+                if (currentValue - num <= 0) {
+                    symbol = "+";
+                    currentValue += num;
+                } else {
+                    symbol = Math.random() < 0.5 ? "+" : "-";
+                    currentValue = symbol === "+" ? currentValue + num : currentValue - num;
+                }
+
+                questionNumbers.push(num);
+                symbols.push(symbol);
+            }
+
+            return { numbers: questionNumbers, symbols: symbols, result: currentValue };
+        }
+
+        function generateQuestions(d, n, q) {
+            let questions = [];
+            for (let i = 0; i < q; i++) {
+                questions.push(generateSimpleQuestion(d, n));
+            }
+            return questions;
+        }
+
+        function generateAndDisplay() {
+            const d = parseInt(document.getElementById('digits').value);
+            const n = parseInt(document.getElementById('subOps').value);
+            const q = parseInt(document.getElementById('numQuestions').value);
+
+            lastGenerated = generateQuestions(d, n, q);
+
+            const container = document.getElementById('questions');
+            container.innerHTML = '';
+            lastGenerated.forEach((qObj, idx) => {
+                const p = document.createElement('p');
+                p.textContent = `Q${idx+1}: ${qObj.numbers[0]} ${qObj.symbols.map((s, i) => s + qObj.numbers[i+1]).join(' ')}`;
+                container.appendChild(p);
+            });
+        }
+
+        // --- Download & Preview PDFs ---
+        function openInNewTabAndDownload(doc, filename) {
+            // Save as blob
+            const blob = doc.output("blob");
+            const url = URL.createObjectURL(blob);
+
+            // Open preview
+            window.open(url, "_blank");
+
+            // Trigger download
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            a.click();
+
+            // Cleanup
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function downloadPDF() {
+            if (lastGenerated.length === 0) {
+                alert("Generate questions first!");
+                return;
+            }
+
+            const d = document.getElementById('digits').value;
+            const n = document.getElementById('subOps').value;
+            const q = document.getElementById('numQuestions').value;
+
+            const doc = new jsPDF();
+            doc.setFontSize(12);
+            doc.text(`Simplified Abacus Questions`, 10, 10);
+            doc.text(`Digits = ${d}, Numbers per question = ${n}, No. of questions = ${q}`, 10, 18);
+
+            let y = 30;
+            lastGenerated.forEach((qObj, idx) => {
+                let text = `Q${idx+1}: ${qObj.numbers[0]} ${qObj.symbols.map((s, i) => s + qObj.numbers[i+1]).join(' ')}`;
+                doc.text(text, 10, y);
+                y += 10;
+                if (y > 280) { doc.addPage(); y = 20; }
+            });
+
+            openInNewTabAndDownload(doc, "simplified_abacus_questions.pdf");
+        }
+
+        function downloadAnswersPDF() {
+            if (lastGenerated.length === 0) {
+                alert("Generate questions first!");
+                return;
+            }
+
+            const d = document.getElementById('digits').value;
+            const n = document.getElementById('subOps').value;
+            const q = document.getElementById('numQuestions').value;
+
+            const doc = new jsPDF();
+            doc.setFontSize(12);
+            doc.text(`Simplified Abacus Answers`, 10, 10);
+            doc.text(`Digits = ${d}, Numbers per question = ${n}, No. of questions = ${q}`, 10, 18);
+
+            let y = 30;
+            lastGenerated.forEach((qObj, idx) => {
+                doc.text(`${idx+1}. ${qObj.result}`, 10, y);
+                y += 10;
+                if (y > 280) { doc.addPage(); y = 20; }
+            });
+
+            openInNewTabAndDownload(doc, "simplified_abacus_answers.pdf");
+        }
+    </script>
+</body>
+</html>

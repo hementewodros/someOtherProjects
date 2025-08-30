@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSA Private Key Calculation</title>
+    <!-- Link to your CSS file -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+
+    <h1>Enter Values to Calculate the RSA Private Key</h1>
+
+    <form method="post">
+        <label for="e">Public Exponent (e):</label>
+        <input type="number" id="e" name="e" required><br><br>
+
+        <label for="n">Public Modulo (n):</label>
+        <input type="number" id="n" name="n" required><br><br>
+
+        <input type="submit" value="Calculate Private Key">
+    </form>
+
+    <!-- Display the result if private_key is available -->
+    {% if private_key %}
+        <h2>Private Key (d): {{ private_key }}</h2>
+    {% endif %}
+
+</body>
+</html>

@@ -1,0 +1,41 @@
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+package-lock.json
+yarn.lock
+
+# Build and cache
+dist/
+build/
+.cache/
+artifacts/
+coverage/
+
+# Hardhat
+artifacts/
+cache/
+typechain/
+typechain-types/
+coverage/
+coverage.json
+ignition/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# System
+.DS_Store
+*.swp
+*.swo
+
+# IDEs/editors
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln

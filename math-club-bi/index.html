@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binary to Hexadecimal or English Converter</title>
+    <style> 
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: #4CAF50;
+            margin-bottom: 20px;
+        }
+
+        .container {
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            width: 320px;
+            margin: 0 auto;
+            text-align: left;
+        }
+
+        label {
+            font-size: 1rem;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 10px;
+            color: #555;
+        }
+
+        /* Button Layout */
+        .button-container {
+            margin-bottom: 20px;
+        }
+
+        button {
+            width: 90px;
+            padding: 15px;
+            font-size: 18px;
+            background-color: #4CAF50;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        button:active {
+            background-color: #388e3c;
+        }
+
+        #result {
+            margin-top: 20px;
+            font-size: 1.1rem;
+            color: #333;
+            font-weight: bold;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        #result strong {
+            color: #4CAF50;
+        }
+
+        .error {
+            color: #f44336;
+            font-size: 1rem;
+        }
+
+        #conv {
+            width: 80%; /* or any specific width */
+            margin: 0 auto; /* This will center the element horizontally */
+        }
+    </style>
+</head>
+<body>
+    <h1>Binary to Hexadecimal or English Converter</h1>
+    <div class="container">
+        <label for="binaryInput">Enter binary (0, 1, space only):</label><br>
+        <div class="button-container">
+            <button onclick="appendToInput('0')">0</button>
+            <button onclick="appendToInput('1')">1</button>
+            <button onclick="appendToInput(' ')">Space</button>
+        </div>
+        <br><br>
+        <button id="conv" onclick="convertBinary()">Convert</button>
+    </div>
+    <div id="result"></div>
+
+    <script>
+        let binaryInput = '';
+
+        function appendToInput(value) {
+            binaryInput += value;
+            document.getElementById('result').innerHTML = binaryInput;
+        }
+
+        function convertBinary() {
+            if (!/^[01 ]*$/.test(binaryInput)) {
+                document.getElementById('result').innerHTML = "Invalid input. Only 0, 1, and spaces allowed.";
+                return;
+            }
+
+            // Remove all spaces for processing
+            let binaryString = binaryInput.replace(/\s/g, '');
+            
+            // Pad the binary string with leading zeros to make it a multiple of 8 bits
+            const paddingLength = (8 - binaryString.length % 8) % 8;
+            binaryString = '0'.repeat(paddingLength) + binaryString;
+
+            // Convert binary to hexadecimal
+            let hexResult = parseInt(binaryString, 2).toString(16).toUpperCase();
+
+            // Convert binary to text (ASCII characters)
+            let textResult = '';
+            for (let i = 0; i < binaryString.length; i += 8) {
+                const byte = binaryString.substr(i, 8);
+                const char = String.fromCharCode(parseInt(byte, 2));
+                textResult += char;
+            }
+
+            document.getElementById('result').innerHTML = `
+                <strong>Hexadecimal:</strong> ${hexResult}<br>
+                <strong>English (ASCII):</strong> ${textResult || 'Invalid text encoding'}
+            `;
+        }
+    </script>
+</body>
+</html>

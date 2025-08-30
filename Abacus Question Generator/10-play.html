@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Abacus Question Generator - Final</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background: #f7f7f7; }
+    h1 { text-align: center; }
+    .inputs, .buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
+    label { display: flex; flex-direction: column; }
+    button { padding: 10px 15px; cursor: pointer; }
+    table { border-collapse: collapse; margin-top: 15px; width: 100%; }
+    td, th { border: 1px solid #aaa; padding: 5px 10px; text-align: center; }
+    iframe { border: none; width: 100%; height: 400px; margin-top: 15px; }
+    .preview { margin-top: 15px; }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <h1>Abacus Question Generator - Final</h1>
+  <p>Developed by Hemen Tewodros</p>
+
+  <div class="inputs">
+    <label>Digits <input type="number" id="digits" value="3" min="2" max="6"></label>
+    <label>Numbers per Question <input type="number" id="subOps" value="3" min="2" max="10"></label>
+    <label>No. of Questions <input type="number" id="numQuestions" value="10" min="1" max="200"></label>
+  </div>
+
+  <div class="buttons">
+    <button onclick="generateQuestions()">Preview Questions</button>
+    <button onclick="downloadQuestionsPDF()">Download Questions PDF</button>
+    <button onclick="downloadAnswersPDF()">Download Answers PDF</button>
+  </div>
+
+  <div id="preview" class="preview"></div>
+
+<script>
+  // Helper: get random integer in [min, max]
+  function randInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  // Helper: check recursively for 4 when previous digit = 9
+  function isValid4Chain(prevDigits, index) {
+    if (index < 0) return true;
+    if (prevDigits[index] === 4) return false;
+    if (prevDigits[index] === 9) return isValid4Chain(prevDigits, index - 1);
+    return true;
+  }
+
+  // Generate first number
+  function generateFirstNumber(d) {
+    let digits = [randInt(1, 9)];
+    for (let i = 1; i < d; i++) digits.push(randInt(0, 9));
+    return parseInt(digits.join(''));
+  }
+
+  // Generate next number using current total, symbol and d digits
+  function generateNextNumber(currentTotal, symbol, d) {
+    let totalDigits = String(currentTotal).padStart(d, '0').split('').map(Number);
+    let newDigits = [];
+
+    for (let i = 0; i < d; i++) {
+      let curr = totalDigits[i];
+      let possibilities = [];
+
+      if (symbol === '+') {
+        if (curr < 5) possibilities = [...Array(4 - curr).keys()].map(x => x + 1)
+          .concat([...Array(9 - curr - 4).keys()].map(x => x + 5));
+        else if (curr === 0) possibilities = [...Array(9).keys()].map(x => x + 1);
+        else if (curr === 5) possibilities = [1, 2, 3, 4];
+        else if (curr > 5 && curr != 9) possibilities = [...Array(9 - curr).keys()].map(x => x + 1);
+        else if (curr === 9) possibilities = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(x => isValid4Chain(newDigits, i - 1));
+        if (curr !== 9) possibilities = possibilities.filter(x => x !== 0);
+      } else if (symbol === '-') {
+        // ensure next number <= current total
+        let maxDigit = curr;
+        if (curr < 5) possibilities = [...Array(maxDigit + 1).keys()];
+        else if (curr === 5) possibilities = [0, 5];
+        else if (curr > 5) possibilities = [5, 6, 7, 8, 9].filter(x => x <= maxDigit);
+        else if (curr === 9) possibilities = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(x => x <= maxDigit);
+        if (i === 0) possibilities = possibilities.filter(x => x !== 0);
+      }
+
+      if (possibilities.length === 0) possibilities = [1]; // fallback
+      newDigits.push(possibilities[randInt(0, possibilities.length - 1)]);
+    }
+
+    return parseInt(newDigits.join(''));
+  }
+
+  function generateQuestions() {
+    let digits = parseInt(document.getElementById('digits').value);
+    let subOps = parseInt(document.getElementById('subOps').value);
+    let numQuestions = parseInt(document.getElementById('numQuestions').value);
+    let previewDiv = document.getElementById('preview');
+
+    let html = '<table><tr><th>#</th><th>Question</th></tr>';
+
+    window.generatedQuestions = [];
+    window.generatedAnswers = [];
+
+    for (let q = 0; q < numQuestions; q++) {
+      let first = generateFirstNumber(digits);
+      let currentTotal = first;
+      let question = [first];
+      let symbols = [];
+
+      for (let i = 1; i < subOps; i++) {
+        let symbol = (i % 2 === 1) ? '+' : '-';
+        symbols.push(symbol);
+        let nextNum = generateNextNumber(currentTotal, symbol, digits);
+
+        // Ensure subtraction < current total
+        if (symbol === '-' && nextNum > currentTotal) nextNum = currentTotal;
+
+        question.push(nextNum);
+        if (symbol === '+') currentTotal += nextNum;
+        else currentTotal -= nextNum;
+      }
+
+      window.generatedQuestions.push({ numbers: question, symbols });
+      window.generatedAnswers.push(currentTotal);
+
+      let qText = '';
+      for (let i = 0; i < question.length; i++) {
+        if (i > 0) qText += ' ' + symbols[i - 1] + ' ';
+        qText += question[i];
+      }
+      html += `<tr><td>${q + 1}</td><td>${qText}</td></tr>`;
+    }
+
+    html += '</table>';
+    previewDiv.innerHTML = html;
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Abacus Question Generator with PDF Table - 5 and 10's play</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        button { margin: 10px 5px; padding: 10px; }
+        #questions p { margin: 5px 0; user-select: none; }
+    </style>
+</head>
+<body>
+    <h1>Abacus Question Generator</h1>
+    <label>Digits (d): <input type="number" id="digits" value="3" min="1"></label><br>
+    <label>Sub-operations per question (n): <input type="number" id="subOps" value="3" min="1"></label><br>
+    <label>Number of questions (q): <input type="number" id="numQuestions" value="10" min="1"></label><br>
+    <button onclick="generateAndDisplay()">Generate Questions</button>
+    <button onclick="downloadPDF()">Download PDF</button>
+    <button onclick="downloadAnswersPDF()">Download Answers PDF</button>
+
+    <div id="questions"></div>
+
+    <script>
+        const { jsPDF } = window.jspdf;
+
+        // ---------- Generator Core ----------
+        function generateRandomNumber(d) {
+            let digits = [];
+            for (let i = 0; i < d; i++) {
+                digits.push(i === 0 ? Math.floor(Math.random() * 9) + 1 : Math.floor(Math.random() * 10));
+            }
+            return digits;
+        }
+
+        function chooseRandomSymbol(prevNumberArray, d) {
+            if (prevNumberArray[0] === 9) return '-';
+            let numberValue = parseInt(prevNumberArray.join(''), 10);
+            if (numberValue < Math.pow(10, d - 1)) return '+';
+            return Math.random() < 0.5 ? '+' : '-';
+        }
+
+        function generateSubNumber(baseNumberArray, symbol, d) {
+            let newDigits = [];
+            for (let i = 0; i < baseNumberArray.length; i++) {
+                let ed = baseNumberArray[i];
+                let possible = [];
+                if (symbol === '+') {
+                    if (ed >= 5 && ed != 9) { for (let x = 1; x <= 9 - ed; x++) possible.push(x); }
+                    else if (ed < 5) { for (let x = 5; x <= 9 - ed; x++) possible.push(x); for (let x = 0; x <= 4 - ed; x++) possible.push(x); }
+                    else if (ed === 9) possible.push(0);
+                } else {
+                    if (ed > 5) { for (let x = 5; x < ed; x++) possible.push(x); for (let x = 1; x <= ed - 5; x++) possible.push(x); }
+                    else if (ed < 5) { for (let x = 0; x <= ed; x++) possible.push(x); }
+                    else if (ed === 5) possible.push(5);
+                }
+
+                if (i === 0) {
+                    possible = possible.filter(x => x !== 0);
+                    if (possible.length === 0) possible.push(1);
+                }
+
+                let chosen = possible[Math.floor(Math.random() * possible.length)];
+                newDigits.push(chosen);
+            }
+            return newDigits;
+        }
+
+        function applySymbol(prevValue, symbol, subNumberValue) {
+            return symbol === '+' ? prevValue + subNumberValue : prevValue - subNumberValue;
+        }
+
+        function generateQuestion(d, n) {
+            let numberArray = generateRandomNumber(d);
+            let questionNumbers = [parseInt(numberArray.join(''), 10)];
+            let symbols = [];
+            let currentValue = questionNumbers[0];
+
+            for (let i = 1; i < n; i++) {
+                let symbol = chooseRandomSymbol(numberArray, d);
+                let baseArray = String(currentValue).padStart(d, '0').split('').map(Number);
+                let newDigits = generateSubNumber(baseArray, symbol, d);
+                let subNumber = parseInt(newDigits.join(''), 10);
+                if (String(subNumber)[0] === '0') subNumber = Math.max(1, subNumber);
+
+                symbols.push(symbol);
+                questionNumbers.push(subNumber);
+
+                currentValue = applySymbol(currentValue, symbol, subNumber);
+                numberArray = String(currentValue).padStart(d, '0').split('').map(Number);
+            }
+
+            return { numbers: questionNumbers, symbols: symbols, result: currentValue };
+        }
+
+        function generateQuestions(d, n, q) {
+            let questions = [];
+            for (let i = 0; i < q; i++) questions.push(generateQuestion(d, n));
+            return questions;
+        }
+
+        let lastGenerated = [];
+
+        function generateAndDisplay() {
+            const d = parseInt(document.getElementById('digits').value);
+            const n = parseInt(document.getElementById('subOps').value);
+            const q = parseInt(document.getElementById('numQuestions').value);
+            lastGenerated = generateQuestions(d, n, q);
+
+            const container = document.getElementById('questions');
+            container.innerHTML = '';
+            lastGenerated.forEach((qObj, idx) => {
+                const p = document.createElement('p');
+                p.textContent = `Q${idx+1}: ${qObj.numbers[0]} ${qObj.symbols.map((s, i) => s + qObj.numbers[i+1]).join(' ')}`;
+                container.appendChild(p);
+            });
+        }
+
+        // ---------- Save Helper ----------
+        function savePDF(doc, filename) {
+            const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+            const pdfBlob = doc.output("blob");
+            const url = URL.createObjectURL(pdfBlob);
+
+            if (isMobile) {
+                // Mobile → open in new tab
+                window.open(url, "_blank");
+            } else {
+                // Desktop → force download
+                const a = document.createElement("a");
+                a.style.display = "none";
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            }
+
+            URL.revokeObjectURL(url);
+        }
+
+        // ---------- Download Questions ----------
+        function downloadPDF() {
+    if (lastGenerated.length === 0) {
+        alert("Generate questions first!");
+        return;
+    }
+
+    const d = document.getElementById('digits').value;
+    const n = document.getElementById('subOps').value;
+    const q = document.getElementById('numQuestions').value;
+
+    const doc = new jsPDF();
+    const pageHeight = doc.internal.pageSize.height;
+    const marginTop = 30;
+    const marginLeft = 10;
+    const colWidth = 40;
+    const perRow = 5;
+    const lineSpacing = 6;
+
+    // Header
+    doc.setFontSize(12);
+    doc.text(`Website developed by HEMEN TEWODROS`, 10, 10);
+    doc.text(`Digits = ${d}, Numbers per question = ${n}, No. of questions = ${q}`, 10, 18);
+
+    let y = marginTop;
+
+    for (let rowStart = 0; rowStart < lastGenerated.length; rowStart += perRow) {
+        let rowEnd = Math.min(rowStart + perRow, lastGenerated.length);
+        let rowObjs = lastGenerated.slice(rowStart, rowEnd);
+
+        let rowHeight = 0;
+        rowObjs.forEach(qObj => {
+            let lines = qObj.symbols.length + 3;
+            let height = lines * lineSpacing + 5;
+            if (height > rowHeight) rowHeight = height;
+        });
+
+        if (y + rowHeight > pageHeight - 20) {
+            doc.addPage();
+            doc.setFontSize(12);
+            y = marginTop;
+        }
+
+        rowObjs.forEach((qObj, i) => {
+            let idx = rowStart + i;
+            let x = marginLeft + i * colWidth;
+
+            doc.text(`${idx+1}.`, x + 2, y + 6);
+            doc.text(`${qObj.numbers[0]}`, x + 10, y + 12);
+
+            for (let j = 0; j < qObj.symbols.length; j++) {
+                doc.text(`${qObj.symbols[j]}${qObj.numbers[j+1]}`, x + 10, y + 18 + j * lineSpacing);
+            }
+
+            let underlineY = y + rowHeight - 5;
+            doc.line(x + 5, underlineY, x + colWidth - 5, underlineY);
+        });
+
+        y += rowHeight;
+    }
+
+    // Save AND Preview
+    const pdfBlob = doc.output("blob");
+    const pdfUrl = URL.createObjectURL(pdfBlob);
+    window.open(pdfUrl, "_blank"); // preview in new tab
+    doc.save("abacus_questions.pdf"); // download
+}
+
+function downloadAnswersPDF() {
+    if (lastGenerated.length === 0) {
+        alert("Generate questions first!");
+        return;
+    }
+
+    const d = document.getElementById('digits').value;
+    const n = document.getElementById('subOps').value;
+    const q = document.getElementById('numQuestions').value;
+
+    const doc = new jsPDF();
+    const pageHeight = doc.internal.pageSize.height;
+    const marginLeft = 10;
+    const marginTop = 30;
+
+    doc.setFontSize(12);
+    doc.text(`Website developed by HEMEN TEWODROS`, 10, 10);
+    doc.text(`Answers - Digits = ${d}, Numbers per question = ${n}, No. of questions = ${q}`, 10, 18);
+
+    let y = marginTop;
+    let perRow = 5;
+    let colWidth = 35;
+    let rowHeight = 10;
+
+    for (let i = 0; i < lastGenerated.length; i++) {
+        let row = Math.floor(i / perRow);
+        let col = i % perRow;
+
+        if (marginTop + row * rowHeight > pageHeight - 20) {
+            doc.addPage();
+            y = marginTop;
+        }
+
+        let x = marginLeft + col * colWidth;
+        let rowY = y + row * rowHeight;
+
+        doc.text(`${i+1}. ${lastGenerated[i].result}`, x, rowY);
+    }
+
+    // Save AND Preview
+    const pdfBlob = doc.output("blob");
+    const pdfUrl = URL.createObjectURL(pdfBlob);
+    window.open(pdfUrl, "_blank");
+    doc.save("abacus_answers.pdf");
+}
+
+    </script>
+</body>
+</html>

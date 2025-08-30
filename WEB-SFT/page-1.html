@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSA Key Generation</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="heading">RSA Key Generator</h1>
+            <p class="subheading">Create your public and private keys securely!</p>
+        </header>
+        
+        <section class="form-section">
+            <form id="keyForm">
+                <label for="p" class="input-label">Enter Prime Number p:</label>
+                <input type="number" id="p" name="p" class="input-field" required>
+
+                <label for="q" class="input-label">Enter Prime Number q:</label>
+                <input type="number" id="q" name="q" class="input-field" required>
+
+                <button type="submit" class="submit-btn">Generate Keys</button>
+            </form>
+        </section>
+
+        <section id="resultSection" class="result-section">
+            <h2 class="result-heading">Your RSA Keys</h2>
+            <p id="publicKey" class="result-text">Public Key: </p>
+            <p id="privateKey" class="result-text">Private Key: </p>
+        </section>
+        <section class="links-section">
+            <h2 class="links-heading">Explore the Tools:</h2>
+            <ul class="links-list">
+                <li><a href="page-1.html" class="link-btn">RSA Key Generator</a></li>
+                <li><a href="page-2.html" class="link-btn">RSA Encrypt/Decrypt</a></li>
+                <li><a href="http://127.0.0.1:5000/" class="link-btn">Private Key Calculator</a></li>
+                <li><a href="page-4.html" class="link-btn">Prime Number Generator</a></li>
+            </ul>
+        </section>
+        <footer class="footer">
+            <p>&copy; 2024 Secure Key Generation</p>
+        </footer>
+    </div>
+
+    <script>
+        document.getElementById("keyForm").addEventListener("submit", function(event) {
+    event.preventDefault();
+    
+    const p = parseInt(document.getElementById("p").value);
+    const q = parseInt(document.getElementById("q").value);
+
+    if (isPrime(p) && isPrime(q)) {
+        const keys = generateKeys(p, q);
+        
+        // Display the public and private keys
+        document.getElementById("publicKey").textContent = "Public Key: (" + keys.publicKey.e + ", " + keys.publicKey.n + ")";
+        document.getElementById("privateKey").textContent = "Private Key: (" + keys.privateKey.d + ", " + keys.privateKey.n + ")";
+        
+        // Show the result section
+        document.getElementById("resultSection").style.display = "block";
+    } else {
+        alert("Both numbers must be prime!");
+    }
+});
+
+// Helper function to check if a number is prime
+function isPrime(num) {
+    if (num <= 1) return false;
+    for (let i = 2; i <= Math.sqrt(num); i++) {
+        if (num % i === 0) return false;
+    }
+    return true;
+}
+
+// Function to generate RSA keys
+function generateKeys(p, q) {
+    const n = p * q;
+    const En = (p - 1) * (q - 1);
+    let e = 2;
+    
+    // Find a suitable 'e' value
+    while (gcd(e, En) !== 1) {
+        e++;
+    }
+    
+    let d = modInverse(e, En);
+
+    return {
+        publicKey: { e: e, n: n },
+        privateKey: { d: d, n: n }
+    };
+}
+
+// Helper function to calculate gcd
+function gcd(a, b) {
+    while (b !== 0) {
+        let temp = b;
+        b = a % b;
+        a = temp;
+    }
+    return a;
+}
+
+// Helper function to find modular inverse
+function modInverse(e, En) {
+    for (let d = 1; d < En; d++) {
+        if ((d * e) % En === 1) {
+            return d;
+        }
+    }
+    return null;
+}
+
+    </script>
+</body>
+</html>
